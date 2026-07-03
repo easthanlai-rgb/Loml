@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pinterest Story</title>
+<style>
+  :root{
+    --red-top: #8a2a24;
+    --red-mid: #6e1f1c;
+    --red-bottom: #2a0d0d;
+    --white: #ffffff;
+    --bg-dark-blue: #2b2b57;
+    --panel-gray: #7d7d7d;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #efefef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+
+  .story {
+    position: relative;
+    width: 390px;
+    height: 844px;
+    max-width: 100vw;
+    max-height: 100vh;
+    overflow: hidden;
+    background: #111;
+    border-radius: 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  .progress-track {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    height: 3px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 3px;
+    overflow: hidden;
+    z-index: 5;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--white);
+    border-radius: 3px;
+  }
+
+  .page {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .page.active { display: flex; }
+
+  .page-1 {
+    background: linear-gradient(180deg, var(--red-top) 0%, var(--red-mid) 45%, var(--red-bottom) 100%);
+  }
+
+  .content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 86%;
+  }
+
+  .badge {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff5a4e, #d0211a 70%);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0.7);
+    animation: badgeIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: 0.4s;
+    margin-bottom: 14px;
+    cursor: pointer;
+  }
+
+  .badge svg { width: 58px; height: 58px; }
+
+  .caption-line {
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.2px;
+    color: var(--white);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    line-height: 1.5;
+  }
+
+  .caption-line.second { margin-top: 2px; }
+
+  .word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(6px);
+    animation: wordIn 0.4s ease forwards;
+    margin: 0 6px;
+  }
+
+  .letter {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(2px);
+    animation: letterIn 0.12s ease forwards;
+  }
+
+  @keyframes badgeIn { to { opacity: 1; transform: scale(1); } }
+  @keyframes wordIn { to { opacity: 1; transform: translateY(0); } }
+  @keyframes letterIn { to { opacity: 1; transform: translateY(0); } }
+
+  .page-generic {
+    background: #1a1a1a;
+    flex-direction: column;
+  }
+
+  .img-slot {
+    width: 100%;
+    height: 60%;
+    position: relative;
+    background: #2a2a2a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .img-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .img-slot .placeholder-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    color: rgba(255,255,255,0.45);
+    font-size: 14px;
+    border: 2px dashed rgba(255,255,255,0.25);
+    margin: 12px;
+    border-radius: 12px;
+  }
+
+  .img-slot img.loaded + .placeholder-text { display: none; }
+
+  .page-feed {
+    background: #23234f;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    height: 100%;
+  }
+
+  .feed-grid {
+    flex: 1;
+    display: flex;
+    gap: 8px;
+    padding: 10px 8px 8px;
+    overflow-y: auto;
+  }
+
+  .feed-grid::-webkit-scrollbar { display: none; }
+
+  .feed-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .feed-item {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #33335c;
+    min-height: 90px;
+  }
+
+  .feed-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .feed-navbar {
+    height: 54px;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    flex-shrink: 0;
+  }
+
+  .feed-navbar .icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    cursor: pointer;
+  }
+
+  .feed-navbar svg { width: 24px; height: 24px; }
+
+  .feed-navbar .icon-wrap.active {
+    background: #d0211a;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+  }
+
+  .page-search {
+    background: var(--bg-dark-blue);
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    height: 100%;
+  }
+
+  .search-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 12px 10px;
+    flex-shrink: 0;
+  }
+
+  .search-input {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #e3e3e3;
+    border-radius: 24px;
+    padding: 10px 14px;
+    cursor: pointer;
+  }
+
+  .search-input svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  .search-placeholder {
+    color: #8a8a8a;
+    font-size: 14px;
+    flex: 1;
+  }
+
+  .icon-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #e3e3e3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .icon-circle svg { width: 18px; height: 18px; }
+
+  .icon-square {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .icon-square svg { width: 22px; height: 22px; }
+
+  .search-body { flex: 1; }
+
+  .search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+  }
+
+  .result-thumb-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #46466f;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .result-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .result-thumb-wrap .placeholder-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4px;
+    color: rgba(255,255,255,0.5);
+    font-size: 8px;
+    border: 1px dashed rgba(255,255,255,0.3);
+    border-radius: 6px;
+  }
+
+  .result-thumb-wrap img.loaded + .placeholder-text { display: none; }
+
+  .result-text {
+    flex: 1;
+    color: var(--white);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .result-close {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.7);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .page-5-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 12px 10px;
+    flex-shrink: 0;
+    width: 100%;
+  }
+
+  .page-5-title-box {
+    flex: 1;
+    background: #e3e3e3;
+    border-radius: 24px;
+    padding: 10px 18px;
+    color: #111;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .pin-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    cursor: pointer;
+    margin-bottom: 4px;
+  }
+
+  .pin-card img {
+    width: 100%;
+    border-radius: 12px;
+    display: block;
+    object-fit: cover;
+  }
+
+  .pin-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 4px 10px;
+    color: var(--white);
+  }
+
+  .pin-caption {
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 80%;
+  }
+
+  .pin-more {
+    font-size: 14px;
+    font-weight: bold;
+    color: rgba(255,255,255,0.7);
+    line-height: 1;
+  }
+
+  .pin-viewer-page {
+    background: var(--bg-dark-blue);
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    height: 100%;
+    width: 100%;
+  }
+
+  .pin-image-box {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pin-image-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .pin-top-back-btn {
+    position: absolute;
+    top: 16px;
+    left: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 12;
+  }
+
+  .pin-top-back-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: #111;
+  }
+
+  .pin-search-overlay-btn {
+    position: absolute;
+    bottom: 16px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pin-search-overlay-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: #fff;
+  }
+
+  .pin-details-panel {
+    background: var(--bg-dark-blue);
+    padding: 14px 14px 20px 14px;
+    flex-shrink: 0;
+  }
+
+  .pin-actions-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .pin-social-icons {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .pin-social-icons svg {
+    width: 20px;
+    height: 20px;
+    stroke: #fff;
+    cursor: pointer;
+  }
+
+  .pin-save-btn {
+    background: #e60023;
+    color: #fff;
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pin-profile-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .pin-profile-pic {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #46466f;
+  }
+
+  .pin-profile-name {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .pin-caption-and-arrow-block {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .pin-interactive-caption-area {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+  }
+
+  .pin-main-title {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .pin-translation-link {
+    color: rgba(255,255,255,0.6);
+    font-size: 11px;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .pin-dropdown-route-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .pin-dropdown-route-btn svg {
+    width: 14px;
+    height: 14px;
+    stroke: #111;
+  }
+
+  .comment-overlay-page {
+    background: var(--bg-dark-blue);
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    height: 100%;
+    width: 100%;
+  }
+
+  .overlay-top-image {
+    position: relative;
+    width: 100%;
+    height: 45%;
+    cursor: pointer;
+  }
+
+  .overlay-top-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .overlay-tint {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 20, 45, 0.6);
+  }
+
+  .comment-slide-panel {
+    flex: 1;
+    background: var(--panel-gray);
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.2);
+  }
+
+  .panel-handle {
+    width: 36px;
+    height: 4px;
+    background: rgba(255,255,255,0.4);
+    border-radius: 2px;
+    margin: 0 auto 16px auto;
+  }
+
+  .comment-scroll-content {
+    flex: 1;
+    overflow-y: auto;
+    color: var(--white);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .comment-scroll-content::-webkit-scrollbar { display: none; }
+
+  .comment-main-paragraph {
+    font-weight: 500;
+    margin: 0 0 8px 0;
+    white-space: pre-line;
+  }
+
+  .comment-action-link {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+  .comment-action-link:hover { text-decoration: underline; }
+
+  .comment-divider {
+    border: none;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    margin: 0 0 16px 0;
+  }
+
+  .comment-user-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .comment-user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #333;
+  }
+
+  .comment-user-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--white);
+  }
+
+  .page-counter {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.7);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    z-index: 10;
+    background: rgba(0,0,0,0.35);
+    padding: 4px 10px;
+    border-radius: 12px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="story" id="story">
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="page page-1 active" data-page="1">
+      <div class="content">
+        <div class="badge" id="badge">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 20c.3-1.6.8-4 1.4-6.5-.9-.4-1.4-1.3-1.4-2.5 0-2.3 1.7-4.5 4.6-4.5 2.4 0 3.9 1.5 3.9 3.6 0 2.7-1.5 5.3-3.7 5.3-1 0-1.9-.6-1.7-1.7.3-1.3 1-2.7 1-3.7 0-.9-.5-1.6-1.4-1.6-1.1 0-2 1.2-2 2.7 0 1 .3 1.6.3 1.6s-1.1 4.7-1.3 5.5c-.2.9-.1 2 0 2.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="caption-line" id="line1"></div>
+        <div class="caption-line second" id="line2"></div>
+      </div>
+    </div>
+
+    <div class="page page-feed" data-page="2">
+      <div class="feed-grid">
+        <div class="feed-col">
+          <div class="feed-item img-slot">
+            <img src="page2-pic1.jpeg" alt="pic 1" onload="this.classList.add('loaded')" onerror="this.style.display='none'">
+            <div class="placeholder-text"><b>page2-pic1.jpeg</b></div>
+          </div>
+          <div class="feed-item img-slot">
+            <img src="page2-pic2.jpeg" alt="pic 2" onload="this.classList.add('loaded')" onerror="this.style.display='none'">
+            <div class="placeholder-text"><b>page2-pic2.jpeg</b></div>
+          </div>
+          <div class="feed-item img-slot">
+            <img src="page2-pic3.jpeg" alt="pic 3" onload="this.classList.add('loaded')" onerror="this.style.display='none'">
+            <div class="placeholder-text"><b>page2-pic3.jpeg</b></div>
+          </div>
+        </div>
+        <div class="feed-col">
+          <div class="feed-item img-slot">
+            <img src="page2-pic4.jpeg" alt="pic 4" onload="this.classList.add('loaded')" onerror="this.style.display='none'">
+            <div class="placeholder-text"><b>page2-pic4.jpeg</b></div>
+          </div>
+          <div class="feed-item img-slot">
+            <img src="page2-pic5.jpeg" alt="pic 5" onload="this.classList.add('loaded')" onerror="this.style.display='none'">
+            <div class="placeholder-text"><b>page2-pic5.jpeg</b></div>
+          </div>
+          <div class="feed-item img-slot">
+            <img src="page2-pic6.jpeg" alt="pic 6" onload="this.classList.add('loaded')" onerror="this.style.display='none'">
+            <div class="placeholder-text"><b>page2-pic6.jpeg</b></div>
+          </div>
+          <div class="feed-item img-slot">
+            <img src="page2-pic7.jpg" alt="pic 7" onload="this.classList.add('loaded')" onerror="this.style.display='none'">
+            <div class="placeholder-text"><b>page2-pic7.jpg</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feed-navbar">
+        <div class="icon-wrap" id="feedHomeBtn">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 11l9-8 9 8" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v10h14V10" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="icon-wrap active" id="feedSearchBtn">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="white" stroke-width="2"/><path d="M20 20l-4.8-4.8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 4h16v12H8l-4 4V4z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="white" stroke-width="1.8"/><path d="M4.5 20c1.5-4 5-6 7.5-6s6 2 7.5 6" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="page page-search" data-page="3">
+      <div class="search-header">
+        <div class="search-input" id="searchInput3">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="#8a8a8a" stroke-width="2"/><path d="M20 20l-4.8-4.8" stroke="#8a8a8a" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="search-placeholder">Click hereeee, princess.</span>
+        </div>
+        <div class="icon-circle">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="13" rx="2" stroke="#555" stroke-width="1.8"/><path d="M8 7l1.5-2.5h5L16 7" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" stroke="#555" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+
+      <div class="search-body"></div>
+
+      <div class="feed-navbar">
+        <div class="icon-wrap" id="page3HomeBtn">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 11l9-8 9 8" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v10h14V10" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="icon-wrap active">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="white" stroke-width="2"/><path d="M20 20l-4.8-4.8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 4h16v12H8l-4 4V4z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="white" stroke-width="1.8"/><path d="M4.5 20c1.5-4 5-6 7.5-6s6 2 7.5 6" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="page page-search" data-page="4">
+      <div class="search-header">
+        <div class="search-input">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="#8a8a8a" stroke-width="2"/><path d="M20 20l-4.8-4.8" stroke="#8a8a8a" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="search-placeholder"></span>
+        </div>
+        <div class="icon-square" id="page4BackBtn">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+
+      <div class="search-body">
+        <div class="search-result-item" id="searchResult4">
+          <div class="result-thumb-wrap">
+            <img src="page4-pic1.jpeg" alt="thumbnail" onload="this.classList.add('loaded')" onerror="this.style.display='none'">
+            <div class="placeholder-text"><b>page4-pic1.jpeg</b></div>
+          </div>
+          <span class="result-text">For DAT gorg girl &lt;3</span>
+          <div class="result-close" id="result4Close">&times;</div>
+        </div>
+      </div>
+
+      <div class="feed-navbar">
+        <div class="icon-wrap" id="page4HomeBtn">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 11l9-8 9 8" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v10h14V10" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="icon-wrap active">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="white" stroke-width="2"/><path d="M20 20l-4.8-4.8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 4h16v12H8l-4 4V4z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="white" stroke-width="1.8"/><path d="M4.5 20c1.5-4 5-6 7.5-6s6 2 7.5 6" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="page page-feed" data-page="5" style="background: var(--bg-dark-blue);">
+      <div class="page-5-header">
+        <div class="icon-square" id="page5BackBtn">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="page-5-title-box">For DAT gorg girl &lt;3</div>
+      </div>
+
+      <div class="feed-grid">
+        <div class="feed-col">
+          <div class="pin-card" id="pinCard1">
+            <img src="page5-pic1.jpeg" alt="pic 1" onerror="this.style.display='none'">
+            <div class="pin-meta">
+              <span class="pin-caption">This ONE.</span>
+              <span class="pin-more">•••</span>
+            </div>
+          </div>
+          
+          <div class="pin-card" id="pinCard2">
+            <img src="page5-pic2.jpeg" alt="pic 2" onerror="this.style.display='none'">
+            <div class="pin-meta">
+              <span class="pin-caption">She's the pretties...</span>
+              <span class="pin-more">•••</span>
+            </div>
+          </div>
+
+          <div class="pin-card">
+            <img src="page5-pic3.jpeg" alt="pic 3" onerror="this.style.display='none'">
+          </div>
+        </div>
+        
+        <div class="feed-col">
+          <div class="pin-card" id="pinCard4">
+            <img src="page5-pic4.jpeg" alt="pic 4" onerror="this.style.display='none'">
+            <div class="pin-meta">
+              <span class="pin-caption">Yeah, just a simple dinn...</span>
+              <span class="pin-more">•••</span>
+            </div>
+          </div>
+
+          <div class="pin-card">
+            <img src="page5-pic5.jpeg" alt="pic 5" onerror="this.style.display='none'">
+          </div>
+        </div>
+      </div>
+
+      <div class="feed-navbar">
+        <div class="icon-wrap" id="page5HomeBtn">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 11l9-8 9 8" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v10h14V10" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="icon-wrap active">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="white" stroke-width="2"/><path d="M20 20l-4.8-4.8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 4h16v12H8l-4 4V4z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="white" stroke-width="1.8"/><path d="M4.5 20c1.5-4 5-6 7.5-6s6 2 7.5 6" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="page pin-viewer-page" data-page="6">
+      <div class="pin-image-box">
+        <div class="pin-top-back-btn p678-back-action">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </div>
+        <img src="page5-pic1.jpeg" alt="Pin 6 View">
+        <div class="pin-search-overlay-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        </div>
+      </div>
+      <div class="pin-details-panel">
+        <div class="pin-actions-row">
+          <div class="pin-social-icons">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.7 0l-1.1 1-1.1-1a5.5 5.5 0 0 0-7.8 7.8l1.2 1.2L12 21l7.6-7.4 1.2-1.2a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+          </div>
+          <div class="pin-save-btn">Save</div>
+        </div>
+        <div class="pin-profile-row">
+          <img src="page678-pic1.jpg" class="pin-profile-pic" alt="William" onerror="this.style.background='#555'">
+          <span class="pin-profile-name">William</span>
+        </div>
+        
+        <div class="pin-caption-and-arrow-block">
+          <div class="pin-interactive-caption-area p6-forward-action">
+            <div class="pin-main-title">This ONE.</div>
+            <div class="pin-translation-link">Show translation</div>
+          </div>
+          <div class="pin-dropdown-route-btn p6-forward-action">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page pin-viewer-page" data-page="7">
+      <div class="pin-image-box">
+        <div class="pin-top-back-btn p678-back-action">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </div>
+        <img src="page5-pic4.jpeg" alt="Pin 7 View">
+        <div class="pin-search-overlay-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        </div>
+      </div>
+      <div class="pin-details-panel">
+        <div class="pin-actions-row">
+          <div class="pin-social-icons">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.7 0l-1.1 1-1.1-1a5.5 5.5 0 0 0-7.8 7.8l1.2 1.2L12 21l7.6-7.4 1.2-1.2a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+          </div>
+          <div class="pin-save-btn">Save</div>
+        </div>
+        <div class="pin-profile-row">
+          <img src="page678-pic1.jpg" class="pin-profile-pic" alt="William" onerror="this.style.background='#555'">
+          <span class="pin-profile-name">William</span>
+        </div>
+        
+        <div class="pin-caption-and-arrow-block">
+          <div class="pin-interactive-caption-area p7-forward-action">
+            <div class="pin-main-title">Yeah, just a simple dinner...</div>
+          </div>
+          <div class="pin-dropdown-route-btn p7-forward-action">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page pin-viewer-page" data-page="8">
+      <div class="pin-image-box">
+        <div class="pin-top-back-btn p678-back-action">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </div>
+        <img src="page5-pic2.jpeg" alt="Pin 8 View">
+        <div class="pin-search-overlay-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        </div>
+      </div>
+      <div class="pin-details-panel">
+        <div class="pin-actions-row">
+          <div class="pin-social-icons">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.7 0l-1.1 1-1.1-1a5.5 5.5 0 0 0-7.8 7.8l1.2 1.2L12 21l7.6-7.4 1.2-1.2a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+          </div>
+          <div class="pin-save-btn">Save</div>
+        </div>
+        <div class="pin-profile-row">
+          <img src="page678-pic1.jpg" class="pin-profile-pic" alt="William" onerror="this.style.background='#555'">
+          <span class="pin-profile-name">William</span>
+        </div>
+        
+        <div class="pin-caption-and-arrow-block">
+          <div class="pin-interactive-caption-area p8-forward-action">
+            <div class="pin-main-title">She's the prettiest, insane...</div>
+          </div>
+          <div class="pin-dropdown-route-btn p8-forward-action">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page comment-overlay-page" data-page="9">
+      <div class="overlay-top-image p9-back-trigger">
+        <img src="page5-pic1.jpeg" alt="Wonyoung 1">
+        <div class="overlay-tint"></div>
+      </div>
+      <div class="comment-slide-panel">
+        <div class="panel-handle"></div>
+        <div class="comment-scroll-content">
+          <p class="comment-main-paragraph">Heyyy, most ethereal girl ever ;D
+u did a veryyyy great job today, tomorrow, yesterday, and simply just everyday. I'm always proud of u for everything u did, ion need to knoww what's it but u js need to know that I'll appreciate for all of that. Thanks for working hard for urself. Plz don't push urself too harddd. It's okk to take a break and eat anything u want, it won't change anything worth loving abt uuu.</p>
+          <span class="comment-action-link p9-back-trigger">Show original</span>
+          <hr class="comment-divider">
+          <div class="comment-user-row">
+            <img src="page678-pic1.jpg" class="comment-user-avatar" alt="William" onerror="this.style.background='#555'">
+            <span class="comment-user-name">William</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page comment-overlay-page" data-page="10">
+      <div class="overlay-top-image p10-back-trigger">
+        <img src="page5-pic4.jpeg" alt="Wonyoung 4">
+        <div class="overlay-tint"></div>
+      </div>
+      <div class="comment-slide-panel">
+        <div class="panel-handle"></div>
+        <div class="comment-scroll-content">
+          <p class="comment-main-paragraph">Yeah, just a simple dinner righttt?? But why u literally look like u could ruin my life and I wouldn't even mind abt that, duhh..</p>
+          <hr class="comment-divider">
+          <div class="comment-user-row">
+            <img src="page678-pic1.jpg" class="comment-user-avatar" alt="William" onerror="this.style.background='#555'">
+            <span class="comment-user-name">William</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page comment-overlay-page" data-page="11">
+      <div class="overlay-top-image p11-back-trigger">
+        <img src="page5-pic2.jpeg" alt="Wonyoung 2">
+        <div class="overlay-tint"></div>
+      </div>
+      <div class="comment-slide-panel">
+        <div class="panel-handle"></div>
+        <div class="comment-scroll-content">
+          <p class="comment-main-paragraph">She's the prettiest, insanest, gorgeousest, hawtest, WOWest, and whatever is it, she's so amazing.</p>
+          <hr class="comment-divider">
+          <div class="comment-user-row">
+            <img src="page678-pic1.jpg" class="comment-user-avatar" alt="William" onerror="this.style.background='#555'">
+            <span class="comment-user-name">William</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-counter" id="pageCounter">1 / 11</div>
+  </div>
+
+<script>
+  const pages = Array.from(document.querySelectorAll(".page"));
+  const totalPages = pages.length;
+  let currentPage = 1;
+
+  const pageCounter = document.getElementById("pageCounter");
+  const progressFill = document.getElementById("progressFill");
+  const progressTrack = document.querySelector(".progress-track");
+
+  function goToPage(n) {
+    if (n < 1 || n > totalPages) return;
+    currentPage = n;
+
+    pages.forEach(p => p.classList.toggle("active", Number(p.dataset.page) === n));
+    pageCounter.textContent = n + " / " + totalPages;
+
+    if (n === 1) {
+      progressTrack.style.display = "block";
+      playIntro();
+    } else {
+      progressTrack.style.display = "none";
+      clearTimeout(window.__storyTimer);
+    }
+  }
+
+  const line1El = document.getElementById("line1");
+  const line2El = document.getElementById("line2");
+  const badge = document.getElementById("badge");
+
+  const PINTEREST_DELAY = 0.6;
+  const PINTEREST_DUR = 0.6;
+  const CHAR_DELAY = 0.045;
+  const CHAR_JITTER = 0.02;
+  const LETTER_DUR = 0.12;
+
+  function typeText(container, text, startDelay) {
+    let t = startDelay;
+    let lastDelay = startDelay;
+    for (const ch of text) {
+      const span = document.createElement("span");
+      span.className = "letter";
+      span.textContent = ch === " " ? "\u00A0" : ch;
+      span.style.animationDelay = t.toFixed(3) + "s";
+      container.appendChild(span);
+      lastDelay = t;
+      t += CHAR_DELAY + Math.random() * CHAR_JITTER;
+    }
+    return lastDelay + LETTER_DUR;
+  }
+
+  function playIntro() {
+    line1El.innerHTML = "";
+    line2El.innerHTML = "";
+    badge.style.animation = "none";
+    badge.offsetHeight; // reflow
+    badge.style.animation = "";
+
+    const areUEnd = typeText(line1El, "Are u", 1.6);
+
+    const pinterestSpan = document.createElement("span");
+    pinterestSpan.className = "word";
+    pinterestSpan.textContent = "PINTEREST";
+    pinterestSpan.style.animationDelay = PINTEREST_DELAY + "s";
+    line1El.appendChild(pinterestSpan);
+
+    const questionEnd = typeText(line1El, " ????", areUEnd + 0.3);
+    const line2End = typeText(line2El, "cz u rlly PIN my INTEREST :p", questionEnd + 0.5);
+
+    const totalCycle = Math.max(line2End + 2.5, PINTEREST_DELAY + PINTEREST_DUR + 2.5);
+
+    progressFill.style.transition = "none";
+    progressFill.style.width = "0%";
+    progressFill.offsetHeight; // reflow
+    progressFill.style.transition = "width " + totalCycle + "s linear";
+    requestAnimationFrame(() => {
+      progressFill.style.width = "100%";
+    });
+
+    clearTimeout(window.__storyTimer);
+    window.__storyTimer = setTimeout(() => {
+      if (currentPage === 1) playIntro();
+    }, totalCycle * 1000);
+  }
+
+  goToPage(1);
+  badge.addEventListener("click", () => goToPage(2));
+
+  const feedHomeBtn = document.getElementById("feedHomeBtn");
+  const feedSearchBtn = document.getElementById("feedSearchBtn");
+  if (feedHomeBtn) feedHomeBtn.addEventListener("click", () => goToPage(currentPage - 1));
+  if (feedSearchBtn) feedSearchBtn.addEventListener("click", () => goToPage(currentPage + 1));
+
+  const searchInput3 = document.getElementById("searchInput3");
+  const page3HomeBtn = document.getElementById("page3HomeBtn");
+  if (searchInput3) searchInput3.addEventListener("click", () => goToPage(4));
+  if (page3HomeBtn) page3HomeBtn.addEventListener("click", () => goToPage(2));
+
+  const searchResult4 = document.getElementById("searchResult4");
+  const result4Close = document.getElementById("result4Close");
+  const page4HomeBtn = document.getElementById("page4HomeBtn");
+  const page4BackBtn = document.getElementById("page4BackBtn");
+
+  if (searchResult4) searchResult4.addEventListener("click", () => goToPage(5));
+  if (result4Close) {
+    result4Close.addEventListener("click", (e) => {
+      e.stopPropagation();
+    });
+  }
+  if (page4HomeBtn) page4HomeBtn.addEventListener("click", () => goToPage(2));
+  if (page4BackBtn) page4BackBtn.addEventListener("click", () => goToPage(3));
+
+  const pinCard1 = document.getElementById("pinCard1");
+  const pinCard2 = document.getElementById("pinCard2");
+  const pinCard4 = document.getElementById("pinCard4");
+  const page5HomeBtn = document.getElementById("page5HomeBtn");
+  const page5BackBtn = document.getElementById("page5BackBtn");
+
+  if (pinCard1) pinCard1.addEventListener("click", () => goToPage(6));
+  if (pinCard2) pinCard2.addEventListener("click", () => goToPage(8));
+  if (pinCard4) pinCard4.addEventListener("click", () => goToPage(7));
+  if (page5HomeBtn) page5HomeBtn.addEventListener("click", () => goToPage(2));
+  if (page5BackBtn) page5BackBtn.addEventListener("click", () => goToPage(4));
+
+  document.querySelectorAll(".p678-back-action").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      goToPage(5);
+    });
+  });
+
+  document.querySelectorAll(".p6-forward-action").forEach(elem => {
+    elem.addEventListener("click", () => goToPage(9));
+  });
+
+  document.querySelectorAll(".p7-forward-action").forEach(elem => {
+    elem.addEventListener("click", () => goToPage(10));
+  });
+
+  document.querySelectorAll(".p8-forward-action").forEach(elem => {
+    elem.addEventListener("click", () => goToPage(11));
+  });
+
+  document.querySelectorAll(".p9-back-trigger").forEach(elem => {
+    elem.addEventListener("click", () => goToPage(6));
+  });
+
+  document.querySelectorAll(".p10-back-trigger").forEach(elem => {
+    elem.addEventListener("click", () => goToPage(7));
+  });
+
+  document.querySelectorAll(".p11-back-trigger").forEach(elem => {
+    elem.addEventListener("click", () => goToPage(8));
+  });
+</script>
+
+</body>
+</html>
